@@ -33,7 +33,7 @@
 
 ## 설치 (깃허브를 몰라도 돼요)
 
-1. 이 페이지 오른쪽의 **Releases**에서 `jasoseo-coach.skill` 파일을 받습니다.
+1. **[jasoseo-coach.skill 내려받기](https://github.com/gPflsdla/jasoseo-coach/raw/main/jasoseo-coach.skill)** 를 누릅니다.
 2. Claude의 **Plugins** 페이지에서 **Add › Upload plugin**을 눌러 파일을 올립니다.
 3. 새 채팅에서 **"자소서 좀 봐줘"** 라고 말합니다.
 
