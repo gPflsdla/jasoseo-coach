@@ -15,6 +15,7 @@ def read_hwpx(path):
         for name in sorted(names, key=lambda n: int(re.search(r"(\d+)\.xml$", n)[1])):
             xml = z.read(name).decode("utf-8")
             xml = re.sub(r"</(?:\w+:)?p>|<(?:\w+:)?lineBreak\s*/>", "\n", xml)
+            xml = re.sub(r"<(?:\w+:)?tab\b[^>]*/>", " ", xml)
             out.append(html.unescape(re.sub(r"<[^>]+>", "", xml)))
     return "\n".join(out)
 
@@ -40,7 +41,10 @@ def para_text(raw):
 
 
 def read_hwp(path):
-    import olefile
+    try:
+        import olefile
+    except ImportError:
+        sys.exit("olefile 설치가 필요합니다: pip install olefile")
 
     if not olefile.isOleFile(path):
         sys.exit("한글 파일이 아니거나 손상되었습니다. 다시 받거나 PDF로 저장해 주세요.")

@@ -5,17 +5,10 @@ import sys
 from collections import Counter, defaultdict
 from itertools import combinations
 
+from textfile import load
+
 if len(sys.argv) < 3:
     sys.exit(__doc__)
-
-
-def read_text(path):
-    raw = open(path, "rb").read()
-    try:
-        return raw.decode("utf-8-sig")
-    except UnicodeDecodeError:  # 예전 메모장 형식
-        return raw.decode("cp949")
-
 
 ENDINGS = sorted(
     "으로서 으로써 에서는 에게는 까지도 하겠습니다 했습니다 합니다 입니다 이었습니다 였습니다 됩니다 되었습니다 됐습니다 "
@@ -35,7 +28,7 @@ def stem(word):
 files = sys.argv[1:]
 words, tokens, last = {}, {}, {}
 for f in files:
-    text = read_text(f).strip()
+    text = load(f).strip()
     if not text:
         sys.exit(f"{f}: 내용이 비어 있습니다.")
     tokens[f] = re.findall(r"[가-힣A-Za-z0-9]+", text)

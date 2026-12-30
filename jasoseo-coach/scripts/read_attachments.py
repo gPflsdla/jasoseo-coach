@@ -6,8 +6,11 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import zipfile
 from pathlib import Path
+
+from textfile import decode
 
 HERE = Path(__file__).resolve().parent
 KINDS = {".hwp", ".hwpx", ".pdf", ".docx", ".xlsx", ".xlsm", ".txt", ".md", ".csv", ".zip"}
@@ -16,15 +19,6 @@ RULES = re.compile(
     r"\d[\d,]*\s*(자|byte|바이트)\s*(이내|이하|이상|내외)|글자\s*수|공백|생성형|챗\s*GPT|ChatGPT|(?<![A-Za-z])AI(?![A-Za-z])|"
     r"자기소개서|제출\s*서류|파일명|마감", re.I)
 MAX_FILES, MAX_BYTES = 200, 300 * 1024 * 1024
-
-
-def read_text(raw):
-    for enc in ("utf-8-sig", "cp949"):
-        try:
-            return raw.decode(enc)
-        except UnicodeDecodeError:
-            pass
-    return raw.decode("utf-8", "replace")
 
 
 def read_pdf(path):
@@ -77,15 +71,15 @@ def extract(path):
     if ext in (".hwp", ".hwpx"):
         r = subprocess.run([sys.executable, str(HERE / "read_hwp.py"), str(path)], capture_output=True)
         if r.returncode:
-            raise ValueError(read_text(r.stderr).strip().splitlines()[-1])
-        return read_text(r.stdout), ""
+            raise ValueError(decode(r.stderr).strip().splitlines()[-1])
+        return decode(r.stdout), ""
     if ext == ".pdf":
         return read_pdf(path)
     if ext == ".docx":
         return read_docx(path), ""
     if ext in (".xlsx", ".xlsm"):
         return read_xlsx(path), ""
-    return read_text(path.read_bytes()), ""
+    return decode(path.read_bytes()), ""
 
 
 def unzip(path, folder, state):
@@ -134,7 +128,7 @@ def main():
     found = []
     for a in map(Path, args):
         if a.is_dir():
-            found += sorted(p for p in a.rglob("*") if p.is_file() and not p.name.startswith((".", "~$")))
+            found += sorted(p for p in a.rglob("*") if p.is_file() and not p.name.startswith((".", "~$")) and out.resolve() not in p.resolve().parents)
         elif a.is_file():
             found.append(a)
         else:
@@ -152,12 +146,14 @@ def main():
                 continue
             for label, path in items:
                 n += 1
+                label = unicodedata.normalize("NFC", label)
                 if path.suffix.lower() not in KINDS:
                     print(f"✗ {label}: 이 도구로 못 읽는 형식 (그림이면 화면으로 확인)")
                     bad += 1
                     continue
                 try:
                     text, note = extract(path)
+                    text = unicodedata.normalize("NFC", text)
                 except ModuleNotFoundError as e:
                     print(f"✗ {label}: {e.name} 설치 필요")
                     bad += 1
